@@ -254,10 +254,13 @@ ref decides: pick a **branch** and it runs the same checks and the same five
 builds and creates no release, which is how to find out before tagging; pick a
 **tag** and it makes the release. A dispatch runs the workflow as it exists at
 the ref you pick, so only a tag that already contains this file can be released
-that way — `v0.5.0` predates it and cannot be. Neither path publishes to a
-marketplace:
-that stays the two scripts below, because a published version number cannot be
-reused. `docs/ARCHITECTURE.md` §14.8 has the rest.
+that way — `v0.5.0` predates it and cannot be. **A `v*` tag also publishes**:
+once the release exists, `release.yml` calls `.github/workflows/publish.yml`,
+which puts the release's own `.vsix` files on the Visual Studio Marketplace and
+Open VSX (tokens in the `marketplaces` environment, which admits `v*` tags
+only). A branch run never publishes. A published version number cannot be
+reused, so the tag is the decision. The script below is the manual path.
+`docs/ARCHITECTURE.md` §14.8 has the rest.
 
 Pushing a `tau-web-v*` tag publishes `ffwf-tau-web` to PyPI and does nothing
 else; a `v*` tag never publishes it. The web wheel's version is τ's, not

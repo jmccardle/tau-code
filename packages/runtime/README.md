@@ -1,8 +1,8 @@
 # tau runtime
 
 A self-contained CPython with [τ](https://github.com/jmccardle/tau) installed
-into it, for the **tau code** extension (`ffwf.tau-code`). 0.9.1 carries **τ 0.17.1**
-(protocol 2, the HTTP edge) and its web client **ffwf-tau-web 0.17.1** on CPython 3.14.7.
+into it, for the **tau code** extension (`ffwf.tau-code`). 0.10.0 carries **τ 0.18.0**
+(protocol 3) and its web client **ffwf-tau-web 0.18.0** on CPython 3.14.7.
 
 **This extension does nothing on its own.** It ships files and tells tau code
 where they are. Install it if you want tau code to work without installing
@@ -56,7 +56,7 @@ $ .../python/bin/python3.14 -m tau --version
 SHADOWED: the workspace pydantic.py was imported
 
 $ .../bin/tau --version          # the shim, which passes -I
-tau 0.17.1
+tau 0.18.0 (protocol 3)
 ```
 
 **This isolates τ's own imports, not its tools.** The process's working
@@ -114,12 +114,12 @@ that will run the agent. Over SSH, in WSL or in a devcontainer that is the
 Built from this repository: `npm run package:runtime`. The released targets are
 `linux-x64`, `linux-arm64`, `darwin-x64` and `darwin-arm64`.
 
-Five targets are **held** and have no 0.9.0 runtime: `linux-armhf`, `alpine-x64`
+Five targets are **held** and have no 0.9 or 0.10 runtime: `linux-armhf`, `alpine-x64`
 and `alpine-arm64` (τ publishes no armv7l or musllinux wheel yet), and `win32-x64`
 and `win32-arm64` (`tau serve` does not run on Windows yet; win32-arm64 also has
 no wheel). On those platforms the marketplaces may keep offering the **0.8.1**
-runtime, which carries τ 0.14.1 (protocol 1); tau code 0.9.0 refuses it and says
-how to fix that (install τ 0.17.1 yourself and set `tau-code.binary`). On Windows,
+runtime, which carries τ 0.14.1 (protocol 1); tau code 0.10.0 refuses it and says
+how to fix that (install τ 0.18.0 yourself and set `tau-code.binary`). On Windows,
 Remote-WSL or Remote-SSH installs the Linux runtime on the remote. A target is
 held by a `held` field in `scripts/build-payload.mjs`; `--list` and `--all` skip
 it, `--held` prints them, and `--target <name>` still builds one.

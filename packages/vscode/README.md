@@ -11,13 +11,13 @@ and `tau -c` in a terminal can all be on one session at once, and a window
 reload loses nothing.
 
 **Status: early.** The panel is the same client τ serves to a browser: chat
-with streaming, questions an extension asks, `/commands` with Tab completion
+with streaming, images in a message (attach, paste or drop), questions an extension asks, `/commands` with Tab completion
 and forms, step controls, cursors and the conversation tree. The editor
 integrations (jump-to-edit, diff views) are designed for and not built.
 
 ## Requirements
 
-τ **0.17.0 or later** (protocol 2, the HTTP edge), its `tau` console script
+τ **0.18.0 or later** (protocol 3), its `tau` console script
 reachable:
 
 ```bash
@@ -29,11 +29,11 @@ ships its own Python with τ in it, so nothing needs to be on your `PATH`.
 
 τ needs a model. It reads `~/.tau/config.json`; run `tau` once and it writes a
 template you can edit. If `tau` is not on your `PATH`, set `tau-code.binary` to
-the full path. A τ that speaks another protocol (anything older than 0.17.0
-speaks protocol 1) is refused before anything starts, with a sentence saying
+the full path. A τ that speaks another protocol (τ 0.17 speaks protocol 2,
+anything older protocol 1) is refused before anything starts, with a sentence saying
 what was found and which τ to install; see Troubleshooting below.
 
-The runtime extension carries τ 0.17.1 for linux-x64, linux-arm64, darwin-x64
+The runtime extension carries τ 0.18.0 for linux-x64, linux-arm64, darwin-x64
 and darwin-arm64.
 
 ## Use it
@@ -80,18 +80,19 @@ A server that is already running is used whichever τ started it. When that τ
 is a different version from the one this window would start, a notification
 says so, with a button to restart the server.
 
-## Troubleshooting: "needs tau 0.17 or later" (a stale runtime)
+## Troubleshooting: "needs tau 0.18.0 or newer" (a stale runtime)
 
-0.9.0 speaks protocol 2 only. If the τ it would start is older (protocol 1), it
+0.10.0 speaks protocol 3 only. If the τ it would start is older (protocol 2 or 1), it
 refuses to start it and shows an error notification naming the version and
 protocol it found, the one it needs, and the fix, with a **Choose Which tau**
 button. It never falls back to another τ.
 
-This happens most on platforms with no 0.9.0 runtime (linux-armhf, Alpine, and
-Windows), where the marketplaces may still offer the 0.8.1 runtime, which carries
-τ 0.14.1. Fix it one of three ways:
+It happens with a 0.9 runtime that has not updated yet (τ 0.17.1, protocol 2), and
+on platforms with no 0.9 or 0.10 runtime (linux-armhf, Alpine, and Windows), where
+the marketplaces may still offer the 0.8.1 runtime, which carries τ 0.14.1. Fix it
+one of three ways:
 
-- Install τ yourself (`pipx install ffwf-tau==0.17.1`) and set `tau-code.binary`
+- Install τ yourself (`pipx install ffwf-tau==0.18.0`) and set `tau-code.binary`
   to its `tau`.
 - Set `tau-code.runtime` to `system` when a good τ is on `PATH`.
 - On a released platform, update `ffwf.tau-runtime`.
