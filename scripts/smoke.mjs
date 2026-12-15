@@ -11,6 +11,10 @@
  * `SessionLink`, sees the same session and can read the whole tree; and `tau serve --stop` ends
  * the first client's stream with `end {error: null}`.
  *
+ * Protocol 4 (τ 0.19, D39): node 0 is an unset Config and System is node 2; `set_reference` sets
+ * and clears `CursorView.reference`; a `tau serve` with no model starts, and its cursor's `model`
+ * is null.
+ *
  * Then, protocol 3 (τ 0.18, D31): the mock model, which takes no images, refuses a `send` with one
  * (`Refused`, nothing queued); a `tau serve` whose mock model has `images: true` takes a `send` with
  * an image's bytes, appends a `User {text, images}`, echoes the image, gives its bytes back with
@@ -136,6 +140,19 @@ try {
   assert.ok(walk.some((n) => n.body.User === 'hello from the smoke'));
   console.log(`ok: walk(${view.at}) holds the input and the reply (${walk.length} nodes)`);
 
+  // Protocol 4 (τ 0.19, D39): a new session's root is an unset Config, then the config it started
+  // with, then System at node 2. A cursor has no reference until one is set.
+  assert.deepEqual(walk[0].body, { Config: { data: null } }, 'node 0 is an unset Config');
+  assert.equal(walk[0].parent, null);
+  assert.equal(typeof walk[1].body.Config?.data, 'string', 'node 1 is the config the session started with');
+  assert.equal(walk.findIndex((n) => bodyKind(n.body) === 'System'), 2, 'System is node 2');
+  assert.equal(view.reference, null, 'no reference until one is set');
+  await a.call('set_reference', { cursor, node: 1 });
+  await until(() => model.views.get(cursor).reference === 1, 'CursorView.reference to say 1');
+  await a.call('set_reference', { cursor, node: null });
+  await until(() => model.views.get(cursor).reference === null, 'the reference to be cleared');
+  console.log('ok: node 0 is an unset Config, System is node 2; set_reference sets and clears CursorView.reference');
+
   // Protocol 3: the mock model takes no images, so a send with one is refused, and queues nothing.
   await assert.rejects(
     a.call('send', { cursor, text: 'look', images: [{ data: png().toString('base64') }] }),
@@ -172,10 +189,42 @@ try {
     console.error(error);
   });
 }
+if (!failed) failed = !(await noModel());
 if (!failed) failed = !(await userImages());
 if (!failed) failed = !(await images());
 if (failed) process.exit(1);
 console.log('smoke: green');
+
+/**
+ * Protocol 4 (τ 0.19, D39): a `tau serve` with no model configured starts; `hello` succeeds; the
+ * cursor's `model` is null; the session is one unset Config and System. True when green.
+ */
+async function noModel() {
+  let served = null;
+  try {
+    served = await serve({ config: {} });
+    const { url, token } = served.record;
+    const client = new ServeClient(await HttpTransport.open({ url, token }));
+    const sessionModel = new SessionModel();
+    client.on('event', (event) => sessionModel.hear(event));
+    const welcome = await client.hello('smoke@tau-code:no-model');
+    assert.equal(welcome.protocol, 4);
+    const view = sessionModel.openCursors()[0];
+    assert.equal(view.model, null, 'no model configured: CursorView.model is null');
+    assert.equal(view.reference, null);
+    const walk = await client.call('walk', { id: view.at });
+    assert.deepEqual(walk.map((n) => bodyKind(n.body)), ['Config', 'System']);
+    assert.equal(walk[0].body.Config.data, null, 'node 0 is an unset Config');
+    console.log(`ok: no model: hello (protocol ${welcome.protocol}), CursorView.model null, walk ${walk.map((n) => bodyKind(n.body)).join(', ')}`);
+    client.close();
+    return true;
+  } catch (error) {
+    console.error(error);
+    return false;
+  } finally {
+    if (served) await served.stop().catch((error) => console.error(error));
+  }
+}
 
 /**
  * Protocol 3: a user's images. The mock model with `images: true` takes them and echoes them as

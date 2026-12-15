@@ -20,6 +20,11 @@ export interface Row {
   /** A result: whether the call succeeded. */
   ok?: boolean;
   /**
+   * A config that configures nothing from its node down (τ's D39 §2, protocol 4): its `data` is
+   * null or absent, which the schema allows. Its `text` is empty.
+   */
+  unset?: boolean;
+  /**
    * The images a result gave the model (D30, since protocol 2), or a user's message carried
    * (D31, protocol 3), in order. Absent when there are none.
    */
@@ -80,9 +85,15 @@ export function rows(walk: readonly Node[], client: string): Row[] {
         });
         break;
       }
-      case 'Config':
-        out.push({ ...base, key: `${node.id}`, kind: 'config', text: (body as { Config: { data: string } }).Config.data });
+      case 'Config': {
+        // Null and absent are both an unset config (D39 §2): the schema makes `data` optional and
+        // nullable. Any other value that is not a string is a server bug, and is not hidden.
+        const data = (body as Extract<Node['body'], { Config: unknown }>).Config.data;
+        if (data === null || data === undefined) out.push({ ...base, key: `${node.id}`, kind: 'config', text: '', unset: true });
+        else if (typeof data === 'string') out.push({ ...base, key: `${node.id}`, kind: 'config', text: data });
+        else throw new TypeError(`node ${node.id}: a Config's data is ${typeof data}, not a string or null`);
         break;
+      }
       case 'Custom': {
         const custom = (body as { Custom: { kind: string; data: string } }).Custom;
         out.push({ ...base, key: `${node.id}`, kind: 'custom', label: custom.kind, text: custom.data });

@@ -9,7 +9,7 @@
  */
 
 /** The protocol `hello` names. The server refuses any other number (`ProtocolMismatch`). */
-export const PROTOCOL = 3 as const;
+export const PROTOCOL = 4 as const;
 
 /** Nodes added to the tree, in id order, bodies included. */
 export interface Appended {
@@ -107,9 +107,12 @@ export interface Completion {
   [key: string]: unknown;
 }
 
-/** A config snapshot. `data` is opaque to core and typed by the driver. */
+/**
+ * A config snapshot. `data` is opaque to core and typed by the driver; `None` is an **unset**
+ * config (D39 §2): this node configures nothing, whatever is above it.
+ */
 export interface Config {
-  data: string;
+  data?: string | null;
   [key: string]: unknown;
 }
 
@@ -131,9 +134,11 @@ export interface CursorGone {
  * who wrote it: its `by`), and how its last step ended (`ending`) with the `hook_error` that ended
  * it, if a cursor hook failed in it. Both are `None` from the start of a step until it ends, and
  * after a reload. `model` is the qualified name of the model the cursor's branch is on (what its
- * next sample uses), `None` if no `Config` on the branch names one or one is unreadable (a sample
- * says which). `shown` is what each extension shows on the cursor (`Cursor.show`), as `(extension,
- * text)` pairs in extension-name order; it is not in the log, so it is empty after a reload.
+ * next sample uses), `None` if none is configured (no `Config` below the nearest unset one names
+ * one, D39; a client shows it as unset) or one is unreadable (a sample says which). `shown` is
+ * what each extension shows on the cursor (`Cursor.show`), as `(extension, text)` pairs in
+ * extension-name order; it is not in the log, so it is empty after a reload. `reference` is the
+ * node the cursor's reference is set to, `None` if it has none (D39).
  */
 export interface CursorView {
   kind: "CursorView";
@@ -147,6 +152,7 @@ export interface CursorView {
   hook_error: HookFailure | null;
   model: string | null;
   shown: [string, string][];
+  reference: number | null;
   [key: string]: unknown;
 }
 
@@ -744,8 +750,9 @@ export interface RemoveLabelParams {
 export type RemoveLabelResult = null;
 
 /**
- * Open a new cursor at the closed `cursor`'s last node, and move each of its labels onto it.
- * Returns the new id. `ValueError` if `cursor` is open, `NoSuchCursor` if it was never opened.
+ * Open a new cursor at the closed `cursor`'s last node, move each of its labels onto it, and give
+ * it the closed cursor's reference (D39). Returns the new id. `ValueError` if `cursor` is open,
+ * `NoSuchCursor` if it was never opened.
  */
 export interface ReopenParams {
   cursor: number;
@@ -796,6 +803,18 @@ export interface SetLabelParams {
 }
 /** What `set_label` answers. */
 export type SetLabelResult = null;
+
+/**
+ * Set `cursor`'s reference to `node`, or clear it with `None` (D39). Moving the cursor never
+ * changes it. `NoSuchCursor` if `cursor` was never opened, `CursorClosed` if it is closed,
+ * `NoSuchNode` if `node` is not in the tree.
+ */
+export interface SetReferenceParams {
+  cursor: number;
+  node: number | null;
+}
+/** What `set_reference` answers. */
+export type SetReferenceResult = null;
 
 /** Start a step on a cursor at rest; `Busy` otherwise. */
 export interface StepParams {
@@ -848,6 +867,7 @@ export interface Requests {
   send: SendParams;
   set_auto: SetAutoParams;
   set_label: SetLabelParams;
+  set_reference: SetReferenceParams;
   step: StepParams;
   walk: WalkParams;
   watch: WatchParams;
@@ -880,6 +900,7 @@ export interface Results {
   send: SendResult;
   set_auto: SetAutoResult;
   set_label: SetLabelResult;
+  set_reference: SetReferenceResult;
   step: StepResult;
   walk: WalkResult;
   watch: WatchResult;
@@ -891,7 +912,7 @@ export type Method = keyof Requests;
 export type Delta = TextDelta | ThinkingDelta | CallNamed | CallArgs | Retrying | ToolProgress;
 
 /** Every method, in the schema's order. */
-export const METHODS = ["abort","answer","children","close_cursor","commands","complete","complete_line","configure","go_to","hello","image","input","models","node","nodes","open","options","parse_line","remove_item","remove_label","reopen","run","send","set_auto","set_label","step","walk","watch"] as const;
+export const METHODS = ["abort","answer","children","close_cursor","commands","complete","complete_line","configure","go_to","hello","image","input","models","node","nodes","open","options","parse_line","remove_item","remove_label","reopen","run","send","set_auto","set_label","set_reference","step","walk","watch"] as const;
 /** Every event `kind`, in the schema's order. */
 export const EVENT_KINDS = ["Live","Commands","CursorView","CursorGone","Labels","Appended","Notice"] as const;
 /** Every delta `kind`, in the schema's order. */

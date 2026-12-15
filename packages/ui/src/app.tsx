@@ -53,6 +53,12 @@ export function TauApp({ link, hints = {} }: TauAppProps): JSX.Element {
           {welcome.cwd}
         </span>
         <span className="tau-spacer" />
+        {view && view.model === null && (
+          // No model configured (τ's D39: the branch's nearest config is unset); `/model` sets one.
+          <span className="tau-hint" data-testid="model" title="no model is configured on this branch: /model sets one">
+            model unset
+          </span>
+        )}
         {view?.model && (
           <span className="tau-hint" data-testid="model">
             model {view.model}

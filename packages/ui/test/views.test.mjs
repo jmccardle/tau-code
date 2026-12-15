@@ -6,7 +6,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SessionModel, ServeError, imageLabel } from '@ffwf/tau-code-protocol';
-import { complete, editorOf, initial, planLine, qualified, rows, treeLines } from '../dist/index.js';
+import { complete, editorOf, initial, planLine, qualified, rows, summary, treeLines } from '../dist/index.js';
 
 const node = (id, parent, body, by = { Frontend: 'me' }, extra = {}) => ({ id, parent, time: 0, by, body, delivers: [], ...extra });
 
@@ -59,6 +59,29 @@ test('a result with images (protocol 2): its text, and each image as τ labels o
   assert.deepEqual(withImages.images.map(imageLabel), ['[image 640x480 image/png]', '[image 1x1 image/gif]']);
   assert.equal(plain.text, 'plain');
   assert.equal('images' in plain, false);
+});
+
+test('an unset Config (protocol 4, D39) is a config row marked unset; a set one keeps its data', () => {
+  // A τ 0.19 session: an unset Config at the root, the config it started with, System at node 2.
+  const walk = [
+    node(0, null, { Config: { data: null } }, 'Core'),
+    node(1, 0, { Config: { data: '{"model":"m"}' } }, 'Core'),
+    node(2, 1, { System: 'be brief' }, 'Core'),
+    node(3, 2, { Config: {} }, 'Core'),
+  ];
+  const shown = rows(walk, 'me').map((r) => [r.node, r.kind, r.text, r.unset ?? false]);
+  assert.deepEqual(shown, [
+    [0, 'config', '', true],
+    [1, 'config', '{"model":"m"}', false],
+    [2, 'system', 'be brief', false],
+    // `data` absent is what the schema also allows: unset, the same as null.
+    [3, 'config', '', true],
+  ]);
+  assert.deepEqual(walk.map(summary), ['config (unset)', 'config', 'system prompt', 'config (unset)']);
+});
+
+test('a Config whose data is neither a string nor null is a server bug, thrown, not drawn', () => {
+  assert.throws(() => rows([node(0, null, { Config: { data: 7 } }, 'Core')], 'me'), /node 0: a Config's data is number/);
 });
 
 test('tree lines: the first child continues the line, the others branch one deeper', () => {

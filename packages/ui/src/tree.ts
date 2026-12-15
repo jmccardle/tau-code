@@ -63,8 +63,10 @@ export function summary(node: Node): string {
     }
     case 'Results':
       return `results (${(body as { Results: unknown[] }).Results.length})`;
-    case 'Config':
-      return 'config';
+    case 'Config': {
+      const data = (body as Extract<Node['body'], { Config: unknown }>).Config.data;
+      return data === null || data === undefined ? 'config (unset)' : 'config';
+    }
     case 'Custom':
       return `custom ${(body as { Custom: { kind: string } }).Custom.kind}`;
   }
