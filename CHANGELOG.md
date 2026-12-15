@@ -3,11 +3,12 @@
 One section per release, newest first. `scripts/release-notes.mjs` copies the section of the
 version being released into the GitHub release, and refuses to write notes without one.
 
-## Unreleased
+## 0.11.0
+
+With τ 0.19.0 and ffwf-tau-web 0.19.0.
 
 On τ 0.19's protocol 4 (τ's D39). **Needs τ 0.19.0**, which refuses a client of 3; a τ 0.18 is
-refused by this client the same way, before the extension starts it. Rename this section to the
-release's version, and set the τ pins, when τ 0.19.0 is published.
+refused by this client the same way, before the extension starts it.
 
 ### Changed
 
@@ -22,6 +23,10 @@ release's version, and set the τ pins, when τ 0.19.0 is published.
   says `model unset` where it said nothing.
 - The VS Code extension knows τ 0.19.0 is protocol 4's first release: a τ 0.18 (the 0.10
   runtime's, or one on PATH) is refused before it is started, with the fix.
+- **Runtime and container: τ 0.19.0.** `ffwf.tau-runtime` pins `ffwf-tau==0.19.0` and
+  `ffwf-tau-web==0.19.0`, the Dockerfile's `TAU_SPEC` is `ffwf-tau==0.19.0`, and the extension's
+  `TESTED_TAU` is 0.19.0. **ffwf-tau-web 0.19.0** is this client (protocol 4), released from
+  `tau-web-v0.19.0`.
 - A cursor's `reference` is in the protocol package (`CursorView.reference`, `set_reference`);
   no view shows it yet.
 - Docs: README, ARCHITECTURE (§19) and ROADMAP describe protocol 4.
