@@ -15,12 +15,16 @@ release's version, and set the τ pins, when τ 0.19.0 is published.
   `data` may be null (an unset config), `CursorView` has `reference`, and there is a
   `set_reference` call.
 - **An unset config is drawn as one.** A τ 0.19 session begins with an unset `Config` (node 0),
-  then the config it started with, then the system prompt (node 2, where it was node 1). The
+  then the config it started with (if any), then the system prompt (node 2 when it started with
+  a model, where it was node 1). The
   transcript shows `config #0: unset`, and the tree `config (unset)`.
 - **No model is "model unset".** τ 0.19 can start with no model configured; the header then
   says `model unset` where it said nothing.
 - The VS Code extension knows τ 0.19.0 is protocol 4's first release: a τ 0.18 (the 0.10
   runtime's, or one on PATH) is refused before it is started, with the fix.
+- A cursor's `reference` is in the protocol package (`CursorView.reference`, `set_reference`);
+  no view shows it yet.
+- Docs: README, ARCHITECTURE (§19) and ROADMAP describe protocol 4.
 
 ## 0.10.0
 

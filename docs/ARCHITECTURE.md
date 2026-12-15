@@ -2,11 +2,11 @@
 
 > **Out of date since τ 0.16 (2026-11-24).** This document describes tau-code 0.8.1 against τ 0.14's
 > serve protocol 0.11: a WebSocket daemon of many sessions, the epoch/seq replica, panels and
-> requests. τ 0.16 replaced that wire. The port (built against protocol 1, now protocol 2 for
-> τ 0.17, over `tau serve`'s HTTP edge) is on `master`, merged from `feat/http-edge-client`: see
-> README.md ("The wire") and ROADMAP.md. Sections 1–8 and 15 no longer describe the code; the UI
-> and packaging decisions (§9 onward) are kept for their reasoning. The extension's port (Phase R)
-> is §16.
+> requests. τ 0.16 replaced that wire. The port (built against protocol 1, then protocol 2 for
+> τ 0.17, 3 for τ 0.18 and now 4 for τ 0.19, over `tau serve`'s HTTP edge) is on `master`, merged
+> from `feat/http-edge-client`: see README.md ("The wire") and ROADMAP.md. Sections 1–8 and 15 no
+> longer describe the code; the UI and packaging decisions (§9 onward) are kept for their
+> reasoning. The extension's port (Phase R) is §16; protocols 3 and 4 are §17 to §19.
 
 **Status: both hosts speak `tau serve` (0.8.1, alongside τ 0.14.1).** The web
 client and the VS Code extension are clients of τ's daemon; the Node connection
@@ -1104,8 +1104,9 @@ runtime that cannot work, and the failure without a guard is the worst kind:
 `packages/vscode/src/compat.ts` closes that before anything is spawned. Whatever
 resolution (above) chose, whether from `tau-code.binary`, `TAU_BIN`, the runtime
 or `PATH`, the extension asks it `tau --version`, reads the `(protocol N)` in the
-answer, and infers protocol 2 for a 0.17.x and protocol 1 for anything older that does not print
-one. A τ whose protocol is not 3 is **refused**, with a message that names what
+answer, and, for one that does not print it, infers protocol 3 for a 0.18.x, 2 for a 0.17.x and
+1 for anything older. A τ whose protocol is not the one `generated.ts` names (4 on `master`, 3 in
+0.10.0) is **refused**, with a message that names what
 was found, what is needed, and the fix: install τ 0.18.0 yourself (for example
 `pipx install ffwf-tau==0.18.0`) and set `tau-code.binary` to it; or set
 `tau-code.runtime` to `system` when a good τ is on `PATH`; or update
@@ -1594,3 +1595,32 @@ additive, and `hello` naming 2 is refused.
   is `crypto.getRandomValues` (`randomId`); neither branches on what the browser has.
   `smoke:browser` drives a page at a non-loopback name (Chrome's `--host-resolver-rules`, with
   `--allow-origin` on the server) and attaches and sends an image there.
+
+## 19. Protocol 4: τ 0.19's unset config and a cursor's reference (τ's D39)
+
+τ 0.19 (its D39) lets a branch configure nothing. The wire is protocol 4, and `hello` naming 3 is
+refused: the change is small, but a protocol-3 client would meet a `Config` whose `data` is null
+and a cursor whose `model` is null, neither of which 3 allowed.
+
+- **A session's shape.** Every new session's root, node 0, is an unset `Config` (`data` null or
+  absent: the schema makes it optional and nullable). The config the session started with, if
+  any, is node 1, and then the system prompt: node 2 in a session started with a model, where it
+  was node 1. Nothing in the client counted on the system prompt's id; the views read the walk.
+- **An unset `Config` is drawn as one** (`rows.ts`, `transcript.tsx`, `tree.ts`): a dim row,
+  `config #0: unset`, with nothing to open, and `config (unset)` in the tree. A `Config` whose
+  `data` is anything but a string, null or absent is a server bug, and `rows()` throws on it
+  rather than drawing it.
+- **A cursor with no model.** τ 0.19 starts with no model configured; `CursorView.model` is then
+  null, and the header says `model unset` (with `/model` to set one). The composer still offers
+  images: with no catalog entry it cannot know, and τ refuses a send it cannot take.
+- **A cursor's reference.** `CursorView.reference` (a node, or null) and the call
+  `set_reference(cursor, node)` are in the protocol package, and `SessionModel` keeps the
+  `CursorView` whole. **No view shows a reference yet**, and nothing in the clients sets one;
+  `npm run smoke` sets and clears one to prove the wire, and `smoke:browser` is unaffected by
+  another client's.
+- **VS Code.** `compat.ts` knows protocol 4's first τ is 0.19.0, so a τ 0.18 (the 0.10 runtime's,
+  or one on `PATH`) is refused before it is spawned. The release pins (the runtime's `tauSpec`, the
+  Dockerfile's `TAU_SPEC`, `ffwf-tau-web`'s version) move to 0.19.0 only when τ 0.19.0 is on PyPI.
+- **The web wheel.** τ serves whichever `tau_web` is installed and reads nothing from it but
+  `dist/`; it does not compare protocols. A protocol-3 `ffwf-tau-web` beside τ 0.19 loads, says
+  `hello` at 3, and is refused in the page. `python -m tau_web` is the check before that.

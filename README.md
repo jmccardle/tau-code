@@ -3,17 +3,20 @@
 Clients for [τ](https://github.com/jmccardle/tau), the agent harness: a web client, and a VS Code /
 VSCodium extension, both speaking τ's wire to `tau serve`.
 
-**Status: 0.10.0, on τ 0.18's wire (protocol 3: images in a user's message, completion items,
-attributed notices); needs τ ≥ 0.18.0, and a τ 0.17 is refused. 0.9.x is on τ 0.17's wire (protocol 2).** Over `tau serve`'s HTTP edge. The protocol
+**Status: `master` is on τ 0.19's wire (protocol 4: an unset config, a cursor with no model, a
+cursor's reference); it needs τ ≥ 0.19.0, and a τ 0.18 is refused. The released 0.10.0 is on τ
+0.18's wire (protocol 3: images in a user's message, completion items, attributed notices), and
+0.9.x on τ 0.17's (protocol 2).** Over `tau serve`'s HTTP edge. The protocol
 package, the session model, the web client, the VS Code / VSCodium extension, the runtime
 companion (τ 0.18.0, four platforms) and the container are ported and tested against a real
 `tau serve`, the extension in a real VSCodium. CHANGELOG.md says what each release changed
 and removed.
 
 **Requires τ 0.18.0 or later** (`pip install 'ffwf-tau>=0.18'`): the HTTP edge, and protocol 3.
-τ 0.17 speaks protocol 2 and τ 0.16 and older protocol 1 over a Unix socket a browser cannot
-reach; this client speaks neither, and the extension refuses them by name before it starts
-anything.
+That is 0.10.0's requirement; `master` needs τ 0.19.0 (protocol 4), which is not yet on PyPI.
+τ 0.18 speaks protocol 3, τ 0.17 protocol 2, and τ 0.16 and older protocol 1 over a Unix socket
+a browser cannot reach; this client speaks none of them, and the extension refuses them by name
+before it starts anything.
 
 ## What is here
 
@@ -50,7 +53,13 @@ type, size and sha256, not its bytes. The composer takes images from its attach 
 or a drop, shows them in a tray, and sends them with the next plain message (never with a
 `/command`); a model that takes no images refuses the send, and the tray and the line stay. A
 message draws the images this page sent (it kept their bytes, by sha256); every other image is
-labelled the way τ's terminal UI does (`[image 640x480 image/png]`). `SessionModel` folds the snapshot and the events into the cursors, the
+labelled the way τ's terminal UI does (`[image 640x480 image/png]`). Since protocol 4 (τ's D39)
+a session's root, node 0, is an unset `Config` (its `data` is null), then the config the session
+started with (if any), then the system prompt: node 2 in a session started with a model, where it
+was node 1. The transcript draws the root as
+`config #0: unset`. A cursor's `model` may be null (τ started with no model configured), drawn
+as `model unset`. A cursor may carry a `reference` (a node, set with `set_reference`); the
+protocol package has it, and the views do not show it yet. `SessionModel` folds the snapshot and the events into the cursors, the
 labels, a node cache and each watched cursor's live layer; `SessionLink` reconnects (there is no
 resume: a new connection gets a new snapshot), stops on a refusal that a retry cannot change (a
 wrong token, a refused origin, a protocol mismatch), follows one cursor and reads the tree.
@@ -61,8 +70,8 @@ The token is in the serve record (`$TAU_HOME/serve/<session>.json`, mode 600), w
 ## Requirements
 
 - Node 20 or later.
-- τ 0.18.0 or later, its `tau` console script reachable (until 0.18.0 is released, τ built from
-  its `master`, which says `(protocol 3)` in `tau --version`). Set `TAU_BIN` if it is not the
+- τ 0.19.0 or later, its `tau` console script reachable (until 0.19.0 is released, τ built from
+  its release branch, which says `(protocol 4)` in `tau --version`). Set `TAU_BIN` if it is not the
   `tau` on `PATH`:
 
   ```bash
@@ -100,7 +109,10 @@ tau serve --web-root packages/web/dist
 Or as a Python package, which τ finds and serves with no flags: `npm run package:web-wheel`
 builds `ffwf-tau-web` (the package `tau_web`, packages/web-py) into `dist-py/`, a pure wheel
 and an sdist that both carry the built client. Its version is τ's (0.17.x pairs with
-ffwf-tau 0.17.x, protocol 2; 0.18.x with 0.18.x, protocol 3), and once published, `pip install ffwf-tau` brings it along.
+ffwf-tau 0.17.x, protocol 2; 0.18.x with 0.18.x, protocol 3; 0.19.x with 0.19.x, protocol 4), and
+once published, `pip install ffwf-tau` brings it along. τ serves whichever `tau_web` is installed
+and does not check its protocol; a mismatched client is refused at `hello`, in the page.
+`python -m tau_web` is the check.
 
 ```bash
 pip install ffwf-tau dist-py/ffwf_tau_web-*.whl
