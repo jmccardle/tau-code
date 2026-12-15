@@ -3,6 +3,29 @@
 One section per release, newest first. `scripts/release-notes.mjs` copies the section of the
 version being released into the GitHub release, and refuses to write notes without one.
 
+## Unreleased
+
+On τ 0.19's protocol 4 (τ's D39). **Needs τ 0.19.0**, which refuses a client of 3; a τ 0.18 is
+refused by this client the same way, before the extension starts it. Rename this section to the
+release's version, and set the τ pins, when τ 0.19.0 is published.
+
+### Changed
+
+- **Protocol 4.** The protocol package is regenerated from τ 0.19's schema: a `Config` node's
+  `data` may be null (an unset config), `CursorView` has `reference`, and there is a
+  `set_reference` call.
+- **An unset config is drawn as one.** A τ 0.19 session begins with an unset `Config` (node 0),
+  then the config it started with (if any), then the system prompt (node 2 when it started with
+  a model, where it was node 1). The
+  transcript shows `config #0: unset`, and the tree `config (unset)`.
+- **No model is "model unset".** τ 0.19 can start with no model configured; the header then
+  says `model unset` where it said nothing.
+- The VS Code extension knows τ 0.19.0 is protocol 4's first release: a τ 0.18 (the 0.10
+  runtime's, or one on PATH) is refused before it is started, with the fix.
+- A cursor's `reference` is in the protocol package (`CursorView.reference`, `set_reference`);
+  no view shows it yet.
+- Docs: README, ARCHITECTURE (§19) and ROADMAP describe protocol 4.
+
 ## 0.10.0
 
 With τ 0.18.0 and ffwf-tau-web 0.18.0.

@@ -27,8 +27,9 @@
  * too and sets `tau-code.runtime` to `bundled`, so the server is the payload's τ.
  *
  * With STALE_RUNTIME_VSIX=…/ffwf-tau-runtime-0.8.1-linux-x64.vsix (the last runtime before 0.9.0:
- * τ 0.14.1, protocol 1, which the marketplaces keep serving on the targets 0.9.0 dropped), or a 0.9.x
- * runtime (τ 0.17.1, protocol 2: what a user has installed when tau code 0.10 arrives), it checks
+ * τ 0.14.1, protocol 1, which the marketplaces keep serving on the targets 0.9.0 dropped), a 0.9.x
+ * runtime (τ 0.17.1, protocol 2) or a 0.10.x runtime (τ 0.18.0, protocol 3: what a user has
+ * installed when a protocol-4 tau code arrives), it checks
  * the refusal instead, and stops there: the runtime is installed beside the τ on PATH with
  * `tau-code.runtime` left at `auto`, so the stale runtime is chosen; "tau: Open Agent" must start
  * no server and say, in the page and in a notification, which τ it found, what it needs and how
@@ -44,6 +45,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
+import { PROTOCOL } from '../packages/protocol/dist/index.js';
 import { fakeModel, png, pngOf } from './lib/fake-model.mjs';
 import { mockConfig, TAU_BIN } from './lib/serve.mjs';
 
@@ -275,22 +277,23 @@ const STOP = Symbol('stop');
 /** The stale runtime is refused: no server, and the reason in the page and a notification. */
 async function stale(page) {
   const frame = await tauFrame(page);
-  // Any runtime before this protocol: 0.8.1 (τ 0.14.1, protocol 1) or 0.9.x (τ 0.17.1, protocol 2).
-  const stalePhrase = /speaks protocol [12]\b/;
+  // Any runtime before this protocol: 0.8.1 (τ 0.14.1, protocol 1), 0.9.x (τ 0.17.1, protocol 2) or
+  // 0.10.x (τ 0.18.0, protocol 3).
+  const stalePhrase = new RegExp(`speaks protocol [1-${PROTOCOL - 1}]\\b`);
   const said = frame.locator('.tau-app', { hasText: stalePhrase });
   await said.waitFor({ timeout: 60_000 });
   const text = await said.innerText();
   for (const expected of [
-    /tau 0\.1[47]\.1 from the tau runtime extension \(linux-x64, Python [\d.]+\) speaks protocol [12]/,
-    new RegExp(`tau code ${VERSION.replace(/\./g, '\\.')} speaks protocol 3, which needs tau 0\\.18\\.0 or newer`),
-    /from tau on PATH does speak protocol 3/,
+    new RegExp(`tau 0\\.1(?:4\\.1|7\\.1|8\\.0) from the tau runtime extension \\(linux-x64, Python [\\d.]+\\) speaks protocol [1-${PROTOCOL - 1}]`),
+    new RegExp(`tau code ${VERSION.replace(/\./g, '\\.')} speaks protocol ${PROTOCOL}, which needs tau \\d+\\.\\d+\\.\\d+ or newer`),
+    new RegExp(`from tau on PATH does speak protocol ${PROTOCOL}`),
     /"tau-code\.runtime" to "system"/,
     // linux-x64 is a released target, so the fix includes updating the runtime.
     /Update it from the Extensions view: ffwf\.tau-runtime [\d.]+ for linux-x64/,
   ]) {
     assert.match(text, expected);
   }
-  step(`the page says: ${/tau 0\.1[47]\.1[^\n]*/.exec(text)?.[0]}`);
+  step(`the page says: ${/tau 0\.1(?:4\.1|7\.1|8\.0)[^\n]*/.exec(text)?.[0]}`);
   const toast = page.locator('.notification-toast', { hasText: stalePhrase });
   try {
     await toast.first().waitFor({ timeout: 30_000 });
@@ -340,14 +343,14 @@ try {
   assert.ok(first, 'the extension started a tau serve in the throwaway τ home');
   tokens.add(first.token);
   assert.equal(first.cwd, work, 'the server runs in the workspace folder');
-  assert.equal(first.protocol, 3);
+  assert.equal(first.protocol, PROTOCOL);
   if (RUNTIME_VSIX) {
     const command = readFileSync(`/proc/${first.pid}/cmdline`, 'utf8').split('\0').join(' ');
     assert.ok(command.startsWith(join(extensions, 'ffwf.tau-runtime-')), `the server is the runtime's: ${command}`);
     step(`the server is the runtime companion's interpreter: ${command.split(' ')[0]}`);
   }
   assert.match(await frame.locator('.tau-status').innerText(), new RegExp(`tau ${first.version.replace(/\./g, '\\.')}`));
-  step(`"tau: Open Agent" started tau serve ${first.version} (protocol 3, pid ${first.pid}) in the folder; the tab is connected`);
+  step(`"tau: Open Agent" started tau serve ${first.version} (protocol ${first.protocol}, pid ${first.pid}) in the folder; the tab is connected`);
 
   await say(frame, 'hello there');
   await frame.getByTestId('transcript').getByText('mock: hello there').waitFor();

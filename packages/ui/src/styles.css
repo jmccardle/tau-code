@@ -345,7 +345,8 @@ body.vscode-high-contrast, body.vscode-high-contrast-light {
 .tau-row-stop::before { content: "▲"; font: 600 13px/20px var(--font-mono); margin-right: var(--space-1); }
 .tau-row summary { cursor: pointer; }
 .tau-row summary::marker { color: var(--ink-muted); }
-.tau-row-thinking > summary, .tau-row-dim > summary {
+/* A dim row with nothing to open (an unset config) is labelled like a summary. */
+.tau-row-thinking > summary, .tau-row-dim > summary, .tau-row-dim > .tau-row-label {
   font: 600 11px/20px var(--font-cond);
   letter-spacing: .12em;
   text-transform: uppercase;

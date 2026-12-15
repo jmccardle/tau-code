@@ -5,6 +5,15 @@ schema with `models()`): the runtime pins `ffwf-tau==0.18.0` and `ffwf-tau-web==
 web client was released ahead of τ as ffwf-tau-web 0.18.0 (`tau-web-v0.18.0`), because a 0.18
 server refuses a protocol-2 client. `v0.9.1` (τ 0.17.1, protocol 2) is the release before it.
 
+## In progress: τ 0.19, protocol 4 (2026-12-14)
+
+The clients speak protocol 4 (τ's D39: an unset `Config` at every session's root, so in a session
+started with a model the system prompt is node 2; a null `CursorView.model`; `CursorView.reference` and `set_reference`), tested
+against a τ 0.19 release candidate. Waiting on τ 0.19.0 being published: then the runtime's
+`tauSpec`, the Dockerfile's `TAU_SPEC`, `ffwf-tau-web`'s version and the docs that name a released
+τ move to 0.19.0, and ffwf-tau-web 0.19.0 is released ahead of τ, as 0.18.0 was. Not yet: showing a
+cursor's `reference` anywhere in the views.
+
 ## In progress: the port to τ 0.17 (protocol 2, the HTTP edge)
 The plan is akb #484 (rev 3) under #474; the item ids (TC-nn, Q-x) are its.
 

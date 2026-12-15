@@ -15,7 +15,8 @@
  * about "protocol undefined". A system tau older than 0.17 is the same failure by another road.
  *
  * Protocol 3 (τ 0.18, tau code 0.10) makes the same failure common: the 0.9 runtime carries τ
- * 0.17.1, which speaks 2, and its runtime API names no protocol, only the version.
+ * 0.17.1, which speaks 2, and its runtime API names no protocol, only the version. Protocol 4 (τ
+ * 0.19) does the same to the 0.10 runtime, which carries τ 0.18.0 (protocol 3).
  *
  * Nothing falls back. A tau that cannot speak this extension's protocol is refused with what was found, what is
  * needed, and what to do -- including, when there is one, the other tau that WOULD work, so the
@@ -24,9 +25,10 @@
 
 /**
  * The first τ release of each protocol since the daemon: 2 is τ 0.17.0 (the HTTP edge, D29), 3 is
- * τ 0.18.0 (images in a user's message, D31). Every τ before 0.17.0 speaks something that is not 2.
+ * τ 0.18.0 (images in a user's message, D31), 4 is τ 0.19.0 (an unset config, a cursor's
+ * reference, D39). Every τ before 0.17.0 speaks something that is not 2.
  */
-export const FIRST_TAU_OF_PROTOCOL: Readonly<Record<number, string>> = { 2: '0.17.0', 3: '0.18.0' };
+export const FIRST_TAU_OF_PROTOCOL: Readonly<Record<number, string>> = { 2: '0.17.0', 3: '0.18.0', 4: '0.19.0' };
 
 /** The first τ that speaks `protocol`. A protocol not in the table is this file's bug: thrown. */
 export function firstTauOf(protocol: number): string {
@@ -36,7 +38,7 @@ export function firstTauOf(protocol: number): string {
 }
 
 /** The τ this release bundles and was tested against; named in the fix. */
-export const TESTED_TAU = '0.18.0';
+export const TESTED_TAU = '0.19.0';
 
 /**
  * The targets this release ships ffwf.tau-runtime for. The same list as build-payload.mjs's
@@ -85,7 +87,8 @@ function older(a: string, b: string): boolean {
 /**
  * The protocol a candidate speaks, as far as can be known without starting it: the number it
  * named, else protocol 1 for any τ before 0.17.0 (every earlier release, back to 0.11's daemon,
- * speaks something that is not 2), else 2 for a τ before 0.18.0, else unknown -- and unknown is
+ * speaks something that is not 2), else 2 for a τ before 0.18.0, else 3 for one before 0.19.0,
+ * else unknown -- and unknown is
  * let through, because `serve.ts`'s record check reads the protocol off the running server and
  * refuses there. A named protocol wins over the version: a τ built from source between releases
  * keeps the last release's number while it speaks the next protocol.
@@ -95,6 +98,7 @@ export function protocolOf(speaker: Speaker): number | null {
   if (speaker.version === null) return null;
   if (older(speaker.version, firstTauOf(2))) return 1;
   if (older(speaker.version, firstTauOf(3))) return 2;
+  if (older(speaker.version, firstTauOf(4))) return 3;
   return null;
 }
 

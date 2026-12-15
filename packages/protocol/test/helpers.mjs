@@ -41,6 +41,7 @@ export function view(cursor, at, extra = {}) {
     hook_error: null,
     model: 'm',
     shown: [],
+    reference: null,
     ...extra,
   };
 }

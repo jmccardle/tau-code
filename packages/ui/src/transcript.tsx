@@ -83,6 +83,13 @@ function RowView({ row }: { row: Row }): JSX.Element {
         </details>
       );
     case 'config':
+      if (row.unset) {
+        return (
+          <div className="tau-row tau-row-dim" data-node={row.node} data-testid="config-unset" title="this config sets nothing: nothing is configured from here down">
+            <span className="tau-row-label">config #{row.node}: unset</span>
+          </div>
+        );
+      }
       return (
         <details className="tau-row tau-row-dim" data-node={row.node}>
           <summary>config #{row.node}</summary>

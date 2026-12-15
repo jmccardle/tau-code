@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Generate packages/protocol/src/generated.ts from τ's wire schema (protocol 3, τ ≥ 0.18).
+ * Generate packages/protocol/src/generated.ts from τ's wire schema (protocol 4, τ ≥ 0.19).
  *
  * The input is pinned: packages/protocol/schema/protocol.schema.json, a copy of what
  * `tau serve --schema` prints. The build reads only that file, so building tau-code needs no τ;

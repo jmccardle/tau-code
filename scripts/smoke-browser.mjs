@@ -16,8 +16,9 @@
  * images picked, pasted and dropped into the tray, one removed, a non-image and a /command refused,
  * then sent: the message shows its own images, the mock echoes them, and another tab labels them.
  * Then, against one whose model is a fake vision model (scripts/lib/fake-model.mjs), a tool
- * result with an image (protocol 2): the row says it holds one, and labels it as τ does. Any
- * console error (a CSP refusal, say) fails it.
+ * result with an image (protocol 2): the row says it holds one, and labels it as τ does. Protocol 4
+ * (τ 0.19): the session's root is drawn as an unset config, and a server with no model configured
+ * says `model unset` in the header. Any console error (a CSP refusal, say) fails it.
  *
  * `WEB_ROOT=installed` drives the client τ finds installed beside it (ffwf-tau-web, the package
  * `tau_web`) instead: no `--web-root`, and the build is not needed. `npm run smoke:web-wheel`
@@ -196,6 +197,14 @@ try {
   await stepState(a).getByText('at rest · done').waitFor();
   assert.equal(await question(a).count(), 0, 'the answered question closed');
   step('a message, its question answered from the choices, then the reply; at rest, done');
+
+  // Protocol 4 (τ 0.19, D39): the session's root is an unset Config, drawn as one, not as data.
+  const unset = transcript(a).getByTestId('config-unset');
+  assert.equal(await unset.count(), 1);
+  // textContent: the label is uppercased by CSS, as a summary is.
+  assert.equal(await unset.textContent(), 'config #0: unset');
+  assert.equal(await transcript(a).locator('[data-node="1"] summary').textContent(), 'config #1');
+  step('the root is drawn as "config #0: unset", the session\'s own config as config #1');
 
   // A command with a missing argument, through its form.
   await say(a, '/flood 2');
@@ -451,6 +460,21 @@ try {
     }
   } finally {
     await seeing.stop();
+  }
+
+  // Protocol 4 (τ 0.19, D39): a server with no model configured. The header says so.
+  const bare = await serve({ webRoot: WEB_ROOT, config: {} });
+  try {
+    const context7 = await browser.newContext();
+    const n = await tab(context7, `${bare.record.url}#token=${bare.record.token}`);
+    await n.locator('.tau-status-ready').waitFor();
+    assert.equal(await n.getByTestId('model').textContent(), 'model unset');
+    await transcript(n).getByTestId('config-unset').waitFor();
+    assert.equal(await transcript(n).locator('.tau-row').count(), 2, 'an unset Config and System, nothing else');
+    await context7.close();
+    step('with no model configured: the header says "model unset", the root is an unset config');
+  } finally {
+    await bare.stop();
   }
 
   // Protocol 2: a tool result with an image, from a second server with a fake vision model.
