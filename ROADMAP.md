@@ -5,7 +5,7 @@ State as of 2026-12-14. 0.11.0 is τ 0.19.0, protocol 4 (τ's D39): the runtime 
 ffwf-tau-web 0.19.0 (`tau-web-v0.19.0`), because a 0.19 server refuses a protocol-3 client.
 `v0.10.0` (τ 0.18.0, protocol 3) is the release before it.
 
-## 0.11.0 (τ 0.19.0, protocol 4; not yet tagged)
+## 0.11.0 (τ 0.19.0, protocol 4; tagged `v0.11.0`)
 
 The clients speak protocol 4 (τ's D39: an unset `Config` at every session's root, so in a session
 started with a model the system prompt is node 2; a null `CursorView.model`; `CursorView.reference` and `set_reference`).
